@@ -1,0 +1,25 @@
+dataset mnist model resnet18 clients [10135, 15954, 13102, 20809]
+noise_multipliers [0.001, 0.003, 0.01, 0.03]
+spectral_modules 20 nonmatrix_params 42
+initial_test_acc 0.1225
+E:\ANACONDA\env\dp\lib\site-packages\opacus\privacy_engine.py:96: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[mt_fedspa] round 1/6 test_acc=0.5064 train=22.1s agg=1.6s
+E:\ANACONDA\env\dp\lib\site-packages\opacus\privacy_engine.py:96: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[mt_fedspa] round 2/6 test_acc=0.7420 train=22.0s agg=1.4s
+E:\ANACONDA\env\dp\lib\site-packages\opacus\privacy_engine.py:96: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[mt_fedspa] round 3/6 test_acc=0.8095 train=19.4s agg=1.4s
+E:\ANACONDA\env\dp\lib\site-packages\opacus\privacy_engine.py:96: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[mt_fedspa] round 4/6 test_acc=0.8752 train=19.0s agg=1.4s
+E:\ANACONDA\env\dp\lib\site-packages\opacus\privacy_engine.py:96: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[mt_fedspa] round 5/6 test_acc=0.8787 train=14.2s agg=1.4s
+E:\ANACONDA\env\dp\lib\site-packages\opacus\privacy_engine.py:96: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[mt_fedspa] round 6/6 test_acc=0.8920 train=70.0s agg=1.4s
+E:\ANACONDA\env\dp\lib\site-packages\opacus\accountants\analysis\rdp.py:332: UserWarning: Optimal order is the smallest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+FINAL resnet18 mnist mt_fedspa acc 0.892 eps [52794030.378, 5860217.9329, 521758.7163, 51937.1387] saved D:\xuexiaoapi\FedAdaSpec\results\local_validation\resnet18_mnist_mt_fedspa_s42.json

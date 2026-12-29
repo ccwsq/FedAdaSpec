@@ -1,0 +1,2 @@
+{"tag": "resnet18_mnist_mt_fedspa_s42", "dataset": "mnist", "rc": 0, "elapsed_s": 199.5, "wall_s": 199.5}
+{"tag": "resnet18_cifar10_mt_fedspa_s42", "dataset": "cifar10", "rc": 0, "elapsed_s": 176.9, "wall_s": 376.4}

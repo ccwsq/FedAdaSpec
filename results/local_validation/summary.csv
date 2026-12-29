@@ -1,0 +1,3 @@
+dataset,model,method,seed,clients,rounds,local_steps,batch_size,lr,svd_target,svd_energy,tucker_energy,noise_multipliers,actual_eps_rdp,initial_test_acc,final_test_acc,best_test_acc,wall_time_s
+mnist,resnet18,mt_fedspa,42,4,6,16,32,0.1,update,0.999,0.98,0.001;0.003;0.01;0.03,5.2794e+07;5.86022e+06;521759;51937.1,0.1225,0.892,0.892,193.1215479373932
+cifar10,resnet18,mt_fedspa,42,4,6,16,32,0.1,update,0.999,0.98,0.001;0.003;0.01;0.03,5.27932e+07;5.86011e+06;523039;53136.9,0.1004,0.2767,0.2767,169.71666264533997

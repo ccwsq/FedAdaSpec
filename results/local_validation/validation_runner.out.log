@@ -1,0 +1,5 @@
+RUN 1/2 resnet18_mnist_mt_fedspa_s42
+DONE {"tag": "resnet18_mnist_mt_fedspa_s42", "dataset": "mnist", "rc": 0, "elapsed_s": 199.5, "wall_s": 199.5}
+RUN 2/2 resnet18_cifar10_mt_fedspa_s42
+DONE {"tag": "resnet18_cifar10_mt_fedspa_s42", "dataset": "cifar10", "rc": 0, "elapsed_s": 176.9, "wall_s": 376.4}
+LOCAL_VALIDATION_DONE

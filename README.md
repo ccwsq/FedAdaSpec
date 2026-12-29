@@ -1,0 +1,175 @@
+# MT-FedSPA: Module-wise Tucker FedSPA for ResNet and Transformer under Heterogeneous Privacy and Non-IID Data
+
+MT-FedSPA is an architecture-generalized extension of **FedSPA** (KDD 2026, *Learning in the Right Subspace: Personalized Differential Private Federated Learning with Noise Filtering*).
+
+> Personalized in FedSPA refers to **personalized differential privacy budgets** \(\varepsilon_k\) per client, not personalized client models. MT-FedSPA trains one **shared global model**.
+
+## Motivation
+
+FedSPA treats an entire local model as one matrix \(\tilde\theta_k\in\mathbb{R}^{M\times N}\), performs a whole-model SVD, clusters clients with GMM on singular values, and projects cluster models onto one global consensus subspace. That design is natural for shallow SimpleDNN/SimpleCNN models but does not transfer directly to ResNet or Transformer models:
+
+- deep models contain heterogeneous 4D convolution tensors and 2D attention/MLP matrices;
+- whole-model SVD is expensive and has no layer-wise physical meaning;
+- Non-IID data shifts singular spectra, so raw spectra may cluster clients by data distribution rather than privacy noise;
+- naive residual weighting can over-suppress high-noise clients that carry unique global data coverage.
+
+MT-FedSPA addresses these points by transforming FedSPA into a **module-level spectral-tensor consensus framework**.
+
+## Method Overview
+
+### 1. Architecture-agnostic module adapter
+
+- ResNet Conv2d weight \((C_{out},C_{in},k_h,k_w)\) is reshaped to \((C_{out},C_{in}k_hk_w)\);
+- Transformer Q/K/V/O and MLP fc1/fc2 projections are already 2-D matrices;
+- BN/LN/bias/embedding/positional encodings and residual identity paths are outside the spectral projection;
+- ResNet-18 validation uses GroupNorm because Opacus does not support BatchNorm in training mode and BN running statistics would depend on private data.
+
+### 2. Client side
+
+Each client trains locally with Opacus DP-SGD (Poisson sampling + flat clipping, RDP accounting). For every spectral module \(l\), it computes the local update
+
+\[
+\Delta W_{k,l} = W_{k,l}^{\text{local}} - W_l^{\text{global}}
+\]
+
+and performs SVD \(\Delta W_{k,l}\approx U_{k,l}\Sigma_{k,l}V_{k,l}^\top\). Only low-rank factors and a compact spectral descriptor are uploaded. Using local updates (instead of full weights) prevents shared global/pretrained weights from dominating the spectrum on deep models; `--svd-target model` is also supported for a faithful full-model variant.
+
+From the singular values, each module produces normalized spectral features:
+
+- noise-floor proxy \(\hat\eta_{k,l}=\mathrm{median}(\sigma_{\text{tail half}})/(\sigma_1+\epsilon)\);
+- normalized effective rank;
+- normalized spectral entropy;
+- top-1 energy ratio and tail energy ratio.
+
+### 3. Server aggregation
+
+1. **GMM clustering**: standardized weighted spectral descriptors are clustered by a regularized diagonal GMM. Layer importance \(\omega_l\) is computed from DP-protected aggregate update energy (or uniform).
+2. **Within-cluster weighting**:
+   \[
+   a_{k,l}=\frac{n_k(1+\kappa\hat\eta_{k,l})^{-\delta}}{\sum_{j\in\mathcal C_g}n_j(1+\kappa\hat\eta_{j,l})^{-\delta}},\qquad
+   \bar W_{g,l}=\sum_{k\in\mathcal C_g}a_{k,l}\Delta W_{k,l}.
+   \]
+3. **Per-module Tucker two-sided consensus projection**: stack cluster means into \(\mathcal T_l\in\mathbb R^{G\times m_l\times n_l}\), compute HOSVD/Tucker output/input bases \(U_l,V_l\) by energy threshold, and project
+   \[
+   \widehat W_{g,l}=U_lU_l^\top\bar W_{g,l}V_lV_l^\top.
+   \]
+4. **Structural and noise factors**: normalized projection residual gives \(s_g=1/(1+r_g^{\text{norm}})\); GMM/spectral noise score gives \(n_g=1/(1+\eta_g^{\text{norm}})\).
+5. **Sample-prior trust-region cluster weights**:
+   \[
+   \tilde w_g=\frac{p_g s_g^{\beta} n_g^{\gamma}}{\sum_h p_h s_h^{\beta} n_h^{\gamma}},\qquad
+   w_g=(1-\lambda)p_g+\lambda\tilde w_g.
+   \]
+   Default: \(\beta=\gamma=0.5,\ \lambda=0.5\).
+6. **Broadcast**: spectral modules are updated by \(W_l^{t+1}=W_l^t+\sum_g w_g\widehat W_{g,l}\) in update mode; non-matrix parameters are aggregated separately with cluster and within-cluster sample/noise weights.
+
+All server operations are post-processing of differentially private client outputs and consume no extra privacy budget.
+
+## Relation to Other CCF-A Work
+
+| Work | Venue | Borrowed idea in MT-FedSPA |
+|---|---|---|
+| FedSPA (Liao et al.) | KDD 2026 | Spectral descriptors, GMM clustering, consensus subspace projection, residual/noise-aware weighting, DP post-processing |
+| PFA: Projected Federated Averaging with Heterogeneous DP | PVLDB 2021 | Low-noise reliability can anchor/weight consensus subspace construction (optional extension) |
+| FedCEO: Clients Collaborate | ICML 2025 | Tensor low-rank proximal collaboration; per-module Tucker decomposition |
+| FedDPA: Dynamic Personalized FL with Adaptive DP | NeurIPS 2023 | Layer-wise importance/Fisher-style weighting for descriptors, rank budget and residuals |
+| Differentially Private FL with Local Regularization and Sparsification | CVPR 2022 | Motivation for optional local spectral regularization/sparsification |
+| DP-FedSAM | CVPR 2023 | Motivation for optional flatness-aware local training in future work |
+
+MT-FedSPA preserves the FedSPA skeleton (about 7/10 conceptual similarity) and is explicitly positioned as an architecture-generalized extension rather than a completely unrelated paradigm.
+
+## Repository Layout
+
+```text
+mt_fedspa/
+  datasets.py      # MNIST/CIFAR-10 loaders and Dirichlet Non-IID partition
+  models.py        # ResNet-18 (GroupNorm), generic Conv2d/Linear matrix adapter
+  aggregation.py   # client SVD payload + MT-FedSPA server aggregation + FedAvg baseline
+  runner.py        # Opacus DP-SGD federated runner / CLI
+scripts/
+  run_local_validation.py  # local ResNet-18 MNIST + CIFAR-10 validation preset
+tests/
+  test_aggregation.py      # CPU unit tests for spectral features and aggregation
+results/local_validation/  # local validation JSONs, logs, summary and curve
+```
+
+## Environment
+
+Validated with the `dp` conda environment:
+
+- Python 3.8.20
+- torch 2.4.0+cu124, torchvision 0.19.0+cu124
+- opacus 1.5.4
+- scikit-learn 1.3.2, numpy 1.24.4
+- Local GPU: NVIDIA GeForce RTX 3050 Ti Laptop GPU (4 GB)
+
+Install requirements:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Running
+
+Unit tests (CPU):
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Local ResNet-18 validation on MNIST and CIFAR-10:
+
+```bash
+python -u scripts/run_local_validation.py
+```
+
+Single run example:
+
+```bash
+python -m mt_fedspa.runner \
+  --dataset mnist --model resnet18 --norm group --method mt_fedspa \
+  --svd-target update --clients 4 --alpha 0.5 \
+  --noise-multipliers 0.001,0.003,0.01,0.03 \
+  --rounds 6 --local-steps 16 --batch-size 32 --eval-batch-size 256 \
+  --lr 0.1 --clusters 2 --beta 0.5 --gamma 0.5 --lam 0.5 \
+  --svd-energy 0.999 --tucker-energy 0.98 --eval-every 1 --eval-initial
+```
+
+Options include `--method fedavg` for a sample-weighted FedAvg baseline on reconstructed SVD factors, and `--svd-target model` for full-model spectral extraction. For 4 GB local GPU experiments, `--grad-sample-mode ew` is used because Opacus requires expanded-weights mode for GroupNorm.
+
+## Local ResNet-18 Validation Results
+
+Configuration: ResNet-18 with GroupNorm, scratch initialization, K=4, Dirichlet \(\alpha=0.5\), local DP-SGD with heterogeneous noise multipliers `[0.001, 0.003, 0.01, 0.03]`, T=6, local_steps=16, batch=32, update-mode SVD (\(E_{\text{SVD}}=0.999\), \(E_{\text{Tucker}}=0.98\)), β=γ=0.5, λ=0.5, seed 42.
+
+| Dataset | Initial acc | R1 | R2 | R3 | R4 | R5 | R6 (final) | Wall time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MNIST | 12.25% | 50.64% | 74.20% | 80.95% | 87.52% | 87.87% | **89.20%** | 193.1 s |
+| CIFAR-10 | 10.04% | 14.63% | 20.52% | 22.75% | 19.35% | 26.64% | **27.67%** | 169.7 s |
+
+![Local validation curves](results/local_validation/training_curves.png)
+
+At the final round, the estimated per-client noise scores \(\hat\eta_k\) were:
+
+- MNIST: `[0.0687, 0.1782, 0.4594, 0.5554]`, matching the noise ordering `[0.001, 0.003, 0.01, 0.03]`; GMM split low-noise `{0,1}` vs high-noise `{2,3}`; cluster sample shares `[0.435,0.565]` and final weights `[0.409,0.591]`.
+- CIFAR-10: `[0.0581, 0.1233, 0.2967, 0.5038]`; same low/high-noise split; sample shares `[0.789,0.211]` and final weights `[0.774,0.226]`.
+
+### Important validation caveat
+
+This is a **functional and learning validation**, not a privacy–utility benchmark. On the 4 GB RTX 3050 Ti, full ResNet-18 (11.7M parameters) can only use batch size 32. At realistic DP noise multipliers \(\sigma\sim 0.3\text{--}2.0\), Opacus DP-SGD noise dominates the huge parameter space and test accuracy stays near chance; therefore the validation runs used deliberately small heterogeneous noise multipliers to exercise the full pipeline and verify that the spectral noise estimator recovers their ordering. The resulting RDP \(\varepsilon\) values are very large (about 5.3e7 / 5.9e6 / 5.2e5 / 5.2e4 for the four clients). Formal privacy–utility experiments require much larger batches/memory or smaller models/adapters.
+
+### Validation diagnostics notes
+
+- In update mode, client noise scores correctly tracked the noise multipliers;
+- with β=γ=0.5 and λ=0.5, the structural residual factor and the noise factor partially cancel, so final cluster weights remain close to sample shares;
+- we observed that low-noise clusters can have larger relative Tucker residual because their genuine updates are higher-rank; tuning β, γ, λ and rank thresholds is an important next step.
+
+## Next Steps
+
+1. Run larger-batch/multi-GPU privacy–utility experiments with realistic \(\sigma\) budgets;
+2. Compare MT-FedSPA against FedSPA, DP-FedAvg, PFA, FedCEO and FedDPA baselines under identical privacy accounting;
+3. Add Transformer/ViT validation using the same matrix-module adapter;
+4. Tune structural/noise exponents and trust-region \(\lambda\), plus optional PFA low-noise anchoring and local spectral regularization;
+5. Revisit per-module residual definition to avoid penalizing high-rank genuine updates.
+
+## Citation
+
+Base paper: Tianchi Liao et al., *Learning in the Right Subspace: Personalized Differential Private Federated Learning with Noise Filtering*, KDD 2026.
