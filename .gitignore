@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Local datasets and credentials/runtime state
+data/
+runtime/
+
+# Legacy experiments and generated artifacts (kept locally, not part of MT-FedSPA release)
+experiments/
+fedadaspec_lora_sim.py
+fig_*.png
+lora_sim_results.*
+
+# Large binary caches
+*.tar.gz
+*.pt
+*.pth
+*.npy
+*.npz
