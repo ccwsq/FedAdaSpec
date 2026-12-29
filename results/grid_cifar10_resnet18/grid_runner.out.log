@@ -1,0 +1,55 @@
+RUN 1/27 cifar10_resnet18_fedavg_a0p5_s42
+DONE {"tag": "cifar10_resnet18_fedavg_a0p5_s42", "alpha": 0.5, "seed": 42, "method": "fedavg", "rc": 0, "final_test_acc": 0.2061, "elapsed_s": 94.2, "wall_s": 94.2}
+RUN 2/27 cifar10_resnet18_fedspa_a0p5_s42
+DONE {"tag": "cifar10_resnet18_fedspa_a0p5_s42", "alpha": 0.5, "seed": 42, "method": "fedspa", "rc": 0, "final_test_acc": 0.1397, "elapsed_s": 88.2, "wall_s": 182.4}
+RUN 3/27 cifar10_resnet18_mt_fedspa_a0p5_s42
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a0p5_s42", "alpha": 0.5, "seed": 42, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.206, "elapsed_s": 94.6, "wall_s": 277.0}
+RUN 4/27 cifar10_resnet18_fedavg_a0p5_s43
+DONE {"tag": "cifar10_resnet18_fedavg_a0p5_s43", "alpha": 0.5, "seed": 43, "method": "fedavg", "rc": 0, "final_test_acc": 0.2049, "elapsed_s": 81.7, "wall_s": 358.8}
+RUN 5/27 cifar10_resnet18_fedspa_a0p5_s43
+DONE {"tag": "cifar10_resnet18_fedspa_a0p5_s43", "alpha": 0.5, "seed": 43, "method": "fedspa", "rc": 0, "final_test_acc": 0.1872, "elapsed_s": 84.0, "wall_s": 442.7}
+RUN 6/27 cifar10_resnet18_mt_fedspa_a0p5_s43
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a0p5_s43", "alpha": 0.5, "seed": 43, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.2159, "elapsed_s": 87.1, "wall_s": 529.9}
+RUN 7/27 cifar10_resnet18_fedavg_a0p5_s44
+DONE {"tag": "cifar10_resnet18_fedavg_a0p5_s44", "alpha": 0.5, "seed": 44, "method": "fedavg", "rc": 0, "final_test_acc": 0.2445, "elapsed_s": 56.3, "wall_s": 586.1}
+RUN 8/27 cifar10_resnet18_fedspa_a0p5_s44
+DONE {"tag": "cifar10_resnet18_fedspa_a0p5_s44", "alpha": 0.5, "seed": 44, "method": "fedspa", "rc": 0, "final_test_acc": 0.1736, "elapsed_s": 59.4, "wall_s": 645.6}
+RUN 9/27 cifar10_resnet18_mt_fedspa_a0p5_s44
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a0p5_s44", "alpha": 0.5, "seed": 44, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.2133, "elapsed_s": 60.4, "wall_s": 706.0}
+RUN 10/27 cifar10_resnet18_fedavg_a0p1_s42
+DONE {"tag": "cifar10_resnet18_fedavg_a0p1_s42", "alpha": 0.1, "seed": 42, "method": "fedavg", "rc": 0, "final_test_acc": 0.1331, "elapsed_s": 88.3, "wall_s": 794.3}
+RUN 11/27 cifar10_resnet18_fedspa_a0p1_s42
+DONE {"tag": "cifar10_resnet18_fedspa_a0p1_s42", "alpha": 0.1, "seed": 42, "method": "fedspa", "rc": 0, "final_test_acc": 0.168, "elapsed_s": 92.3, "wall_s": 886.5}
+RUN 12/27 cifar10_resnet18_mt_fedspa_a0p1_s42
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a0p1_s42", "alpha": 0.1, "seed": 42, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.138, "elapsed_s": 91.6, "wall_s": 978.1}
+RUN 13/27 cifar10_resnet18_fedavg_a0p1_s43
+DONE {"tag": "cifar10_resnet18_fedavg_a0p1_s43", "alpha": 0.1, "seed": 43, "method": "fedavg", "rc": 0, "final_test_acc": 0.1615, "elapsed_s": 90.1, "wall_s": 1068.2}
+RUN 14/27 cifar10_resnet18_fedspa_a0p1_s43
+DONE {"tag": "cifar10_resnet18_fedspa_a0p1_s43", "alpha": 0.1, "seed": 43, "method": "fedspa", "rc": 0, "final_test_acc": 0.116, "elapsed_s": 92.0, "wall_s": 1160.2}
+RUN 15/27 cifar10_resnet18_mt_fedspa_a0p1_s43
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a0p1_s43", "alpha": 0.1, "seed": 43, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.1542, "elapsed_s": 94.3, "wall_s": 1254.5}
+RUN 16/27 cifar10_resnet18_fedavg_a0p1_s44
+DONE {"tag": "cifar10_resnet18_fedavg_a0p1_s44", "alpha": 0.1, "seed": 44, "method": "fedavg", "rc": 0, "final_test_acc": 0.1824, "elapsed_s": 71.3, "wall_s": 1325.9}
+RUN 17/27 cifar10_resnet18_fedspa_a0p1_s44
+DONE {"tag": "cifar10_resnet18_fedspa_a0p1_s44", "alpha": 0.1, "seed": 44, "method": "fedspa", "rc": 0, "final_test_acc": 0.1777, "elapsed_s": 73.4, "wall_s": 1399.3}
+RUN 18/27 cifar10_resnet18_mt_fedspa_a0p1_s44
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a0p1_s44", "alpha": 0.1, "seed": 44, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.1723, "elapsed_s": 76.6, "wall_s": 1475.9}
+RUN 19/27 cifar10_resnet18_fedavg_a1p0_s42
+DONE {"tag": "cifar10_resnet18_fedavg_a1p0_s42", "alpha": 1.0, "seed": 42, "method": "fedavg", "rc": 0, "final_test_acc": 0.2119, "elapsed_s": 91.3, "wall_s": 1567.2}
+RUN 20/27 cifar10_resnet18_fedspa_a1p0_s42
+DONE {"tag": "cifar10_resnet18_fedspa_a1p0_s42", "alpha": 1.0, "seed": 42, "method": "fedspa", "rc": 0, "final_test_acc": 0.2252, "elapsed_s": 84.3, "wall_s": 1651.5}
+RUN 21/27 cifar10_resnet18_mt_fedspa_a1p0_s42
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a1p0_s42", "alpha": 1.0, "seed": 42, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.2066, "elapsed_s": 95.9, "wall_s": 1747.4}
+RUN 22/27 cifar10_resnet18_fedavg_a1p0_s43
+DONE {"tag": "cifar10_resnet18_fedavg_a1p0_s43", "alpha": 1.0, "seed": 43, "method": "fedavg", "rc": 0, "final_test_acc": 0.2875, "elapsed_s": 98.2, "wall_s": 1845.6}
+RUN 23/27 cifar10_resnet18_fedspa_a1p0_s43
+DONE {"tag": "cifar10_resnet18_fedspa_a1p0_s43", "alpha": 1.0, "seed": 43, "method": "fedspa", "rc": 0, "final_test_acc": 0.212, "elapsed_s": 106.3, "wall_s": 1951.9}
+RUN 24/27 cifar10_resnet18_mt_fedspa_a1p0_s43
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a1p0_s43", "alpha": 1.0, "seed": 43, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.2469, "elapsed_s": 113.4, "wall_s": 2065.3}
+RUN 25/27 cifar10_resnet18_fedavg_a1p0_s44
+DONE {"tag": "cifar10_resnet18_fedavg_a1p0_s44", "alpha": 1.0, "seed": 44, "method": "fedavg", "rc": 0, "final_test_acc": 0.255, "elapsed_s": 84.8, "wall_s": 2150.1}
+RUN 26/27 cifar10_resnet18_fedspa_a1p0_s44
+DONE {"tag": "cifar10_resnet18_fedspa_a1p0_s44", "alpha": 1.0, "seed": 44, "method": "fedspa", "rc": 0, "final_test_acc": 0.2709, "elapsed_s": 86.9, "wall_s": 2237.0}
+RUN 27/27 cifar10_resnet18_mt_fedspa_a1p0_s44
+DONE {"tag": "cifar10_resnet18_mt_fedspa_a1p0_s44", "alpha": 1.0, "seed": 44, "method": "mt_fedspa", "rc": 0, "final_test_acc": 0.2531, "elapsed_s": 78.0, "wall_s": 2315.0}
+GRID_EXPERIMENTS_DONE

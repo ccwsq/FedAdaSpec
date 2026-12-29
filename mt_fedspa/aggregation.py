@@ -22,6 +22,7 @@ class MTFedSPAConfig:
     layer_importance: str = "update_energy"
     gmm_covariance: str = "diag"
     gmm_reg: float = 1e-2
+    fedspa_tau: float = 1.0
     seed: int = 42
 
     def to_dict(self):
@@ -324,6 +325,117 @@ def aggregate_mt_fedspa(global_model, adapter, payloads, cfg, device, update_mod
         "descriptor": descriptor.tolist(),
     }
     return diag
+
+
+def aggregate_fedspa_baseline(global_model, adapter, payloads, cfg, device, update_mode=False):
+    """Module-wise FedSPA-style baseline.
+
+    Keeps the same SVD payload, spectral descriptors and GMM clustering, but uses
+    (i) sample-weighted cluster means without within-cluster noise weights,
+    (ii) one-sided left consensus projection U U^T Wbar per module (no Tucker),
+    (iii) inverse residual+noise-dispersion cluster weights without a sample-prior
+    trust region. This isolates the effect of the MT-FedSPA extensions.
+    """
+    k_clients = len(payloads)
+    l_modules = len(adapter)
+    nks = np.asarray([int(p["n"]) for p in payloads], dtype=np.float64)
+    n_total = float(nks.sum())
+    base_modules = [adapter.get_matrix(l).detach().float().to(device).clone() for l in range(l_modules)]
+    w_local = [[None for _ in range(l_modules)] for _ in range(k_clients)]
+    for k, pl in enumerate(payloads):
+        for l, (u, s, vh) in enumerate(pl["factors"]):
+            w_local[k][l] = _reconstruct(u, s, vh)
+    if cfg.layer_importance == "uniform":
+        omega_list = np.full(l_modules, 1.0 / max(l_modules, 1), dtype=np.float64)
+    elif cfg.layer_importance == "update_energy":
+        vals = []
+        for l, (m, n) in enumerate(adapter.shapes()):
+            wg = torch.zeros_like(base_modules[l]) if update_mode else base_modules[l]
+            e = 0.0
+            for k in range(k_clients):
+                e += float(torch.norm(w_local[k][l] - wg).item()) / math.sqrt(max(m * n, 1))
+            vals.append(e / max(k_clients, 1))
+        vals = np.asarray(vals, dtype=np.float64)
+        vals = vals + max(float(vals.mean()), 1e-12) * 0.1
+        omega_list = vals / vals.sum()
+    else:
+        raise ValueError("Unknown layer_importance: " + str(cfg.layer_importance))
+    omega = torch.tensor(omega_list, dtype=torch.float32, device=device)
+    mf = torch.tensor(np.asarray([p["module_features"] for p in payloads]), dtype=torch.float32, device=device)
+    eta_kl = mf[:, :, 0]
+    omega_view = omega.view(1, l_modules, 1)
+    mean_feat = (mf * omega_view).sum(dim=1)
+    eta_k_mean = (eta_kl * omega.view(1, l_modules)).sum(dim=1)
+    eta_var = (omega.view(1, l_modules) * (eta_kl - eta_k_mean[:, None]) ** 2).sum(dim=1).clamp_min(0.0)
+    eta_k_std = torch.sqrt(eta_var)
+    descriptor = torch.cat([mean_feat, eta_k_std[:, None]], dim=1).detach().cpu().numpy()
+    mu = descriptor.mean(axis=0)
+    sd = descriptor.std(axis=0)
+    sd = np.where(sd < 1e-6, 1.0, sd)
+    descriptor_std = (descriptor - mu) / sd
+    labels, resp, noise_disp, cluster_backend = _fit_clusters(
+        descriptor_std, eta_k_mean.detach().cpu().numpy(), cfg)
+    g_count = int(resp.shape[1])
+    clusters = [np.where(labels == g)[0] for g in range(g_count)]
+    p_g = np.asarray([nks[idx].sum() for idx in clusters], dtype=np.float64) / n_total
+    c_g = np.asarray([resp[idx, g].mean() for g, idx in enumerate(clusters)], dtype=np.float64)
+    w_bar = [[None for _ in range(l_modules)] for _ in range(g_count)]
+    for g, idx in enumerate(clusters):
+        w = nks[idx] / max(nks[idx].sum(), 1e-12)
+        for l in range(l_modules):
+            acc = None
+            for j, k in enumerate(idx):
+                term = float(w[j]) * w_local[k][l]
+                acc = term if acc is None else acc + term
+            w_bar[g][l] = acc
+    w_hat = [[None for _ in range(l_modules)] for _ in range(g_count)]
+    residual_gl = np.zeros((g_count, l_modules), dtype=np.float64)
+    for l, (m, n) in enumerate(adapter.shapes()):
+        t = torch.stack([w_bar[g][l] for g in range(g_count)], dim=0)
+        mode2 = t.permute(1, 0, 2).reshape(m, g_count * n)
+        u_basis = _top_left_basis(mode2, cfg.tucker_energy, cfg.tucker_max_rank)
+        for g in range(g_count):
+            wb = w_bar[g][l]
+            wh = u_basis @ (u_basis.T @ wb)
+            w_hat[g][l] = wh
+            denom = float(torch.norm(wb).item() ** 2) + 1e-12
+            residual_gl[g, l] = float(torch.norm(wh - wb).item() ** 2) / denom
+    r_g = residual_gl @ omega_list
+    # FedSPA-style residual + GMM dispersion inverse weighting (no sample-prior trust region).
+    q = c_g / (r_g + float(cfg.fedspa_tau) * noise_disp + 1e-12)
+    w_g = q / max(float(q.sum()), 1e-12)
+    for l in range(l_modules):
+        acc = None
+        for g in range(g_count):
+            term = float(w_g[g]) * w_hat[g][l]
+            acc = term if acc is None else acc + term
+        if update_mode:
+            acc = base_modules[l] + acc
+        adapter.set_matrix(l, acc)
+    alpha = np.zeros(k_clients, dtype=np.float64)
+    for g, idx in enumerate(clusters):
+        w = nks[idx] / max(nks[idx].sum(), 1e-12)
+        alpha[idx] = float(w_g[g]) * w
+    alpha = alpha / max(float(alpha.sum()), 1e-12)
+    for pi, (_, param) in enumerate(adapter.nonmatrix):
+        acc = torch.zeros_like(param, dtype=torch.float32)
+        for k in range(k_clients):
+            acc += float(alpha[k]) * payloads[k]["nonmatrix"][pi].to(device=device, dtype=torch.float32)
+        with torch.no_grad():
+            param.copy_(acc.to(device=param.device, dtype=param.dtype))
+    return {
+        "cluster_backend": cluster_backend,
+        "cluster_assign": labels.tolist(),
+        "cluster_sizes": [int(len(idx)) for idx in clusters],
+        "p_g": p_g.tolist(),
+        "c_g": c_g.tolist(),
+        "noise_dispersion_D_g": noise_disp.tolist(),
+        "R_g": r_g.tolist(),
+        "w_g": w_g.tolist(),
+        "client_effective_weights": alpha.tolist(),
+        "svd_ranks": [p["svd_ranks"] for p in payloads],
+        "descriptor": descriptor.tolist(),
+    }
 
 
 def aggregate_fedavg(global_model, adapter, payloads, cfg, device, update_mode=False):

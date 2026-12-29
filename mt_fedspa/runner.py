@@ -17,7 +17,7 @@ from opacus.accountants import RDPAccountant
 
 from .datasets import IndexedDataset, build_datasets, dirichlet_partition
 from .models import MatrixModuleAdapter, build_model, default_exclude_modules
-from .aggregation import MTFedSPAConfig, aggregate_fedavg, aggregate_mt_fedspa, make_client_payload
+from .aggregation import MTFedSPAConfig, aggregate_fedavg, aggregate_fedspa_baseline, aggregate_mt_fedspa, make_client_payload
 
 
 def set_seed(seed):
@@ -202,6 +202,8 @@ def run_experiment(args):
         update_mode = (args.svd_target == "update")
         if args.method == "mt_fedspa":
             diag = aggregate_mt_fedspa(global_model, global_adapter, payloads, cfg, device, update_mode=update_mode)
+        elif args.method == "fedspa":
+            diag = aggregate_fedspa_baseline(global_model, global_adapter, payloads, cfg, device, update_mode=update_mode)
         elif args.method == "fedavg":
             diag = aggregate_fedavg(global_model, global_adapter, payloads, cfg, device, update_mode=update_mode)
         else:
@@ -254,7 +256,7 @@ def parse_args(argv=None):
     p.add_argument("--data-root", default=None)
     p.add_argument("--model", default="resnet18", choices=["resnet18", "vit_b_16"])
     p.add_argument("--norm", default="group", choices=["group", "batch"])
-    p.add_argument("--method", default="mt_fedspa", choices=["mt_fedspa", "fedavg"])
+    p.add_argument("--method", default="mt_fedspa", choices=["mt_fedspa", "fedspa", "fedavg"])
     p.add_argument("--clients", type=int, default=4)
     p.add_argument("--alpha", type=float, default=0.5)
     p.add_argument("--noise-multipliers", default="0.5,1.0,2.0,4.0")

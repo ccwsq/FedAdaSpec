@@ -156,6 +156,43 @@ At the final round, the estimated per-client noise scores \(\hat\eta_k\) were:
 
 This is a **functional and learning validation**, not a privacy–utility benchmark. On the 4 GB RTX 3050 Ti, full ResNet-18 (11.7M parameters) can only use batch size 32. At realistic DP noise multipliers \(\sigma\sim 0.3\text{--}2.0\), Opacus DP-SGD noise dominates the huge parameter space and test accuracy stays near chance; therefore the validation runs used deliberately small heterogeneous noise multipliers to exercise the full pipeline and verify that the spectral noise estimator recovers their ordering. The resulting RDP \(\varepsilon\) values are very large (about 5.3e7 / 5.9e6 / 5.2e5 / 5.2e4 for the four clients). Formal privacy–utility experiments require much larger batches/memory or smaller models/adapters.
 
+## Multi-seed / Multi-alpha / Baseline Grid (CIFAR-10, ResNet-18)
+
+After the single-seed validation, a 3-method × 3-seed × 3-alpha grid was run locally on CIFAR-10 with ResNet-18 (GroupNorm, scratch):
+
+- Methods: `fedavg` (sample-weighted baseline), `fedspa` (module-wise FedSPA-style baseline: one-sided left subspace projection + residual/noise-dispersion weights without sample-prior trust region), `mt_fedspa` (ours);
+- Seeds: 42, 43, 44;
+- Dirichlet Non-IID alphas: 1.0, 0.5, 0.1 (smaller = more Non-IID);
+- K=4, T=3, local_steps=16, batch=32, lr=0.1;
+- Heterogeneous noise multipliers `[0.001, 0.003, 0.01, 0.03]`; update-mode SVD, `svd_energy=0.999`, `tucker_energy=0.98`, β=γ=0.5, λ=0.5;
+- All 27 runs finished with rc=0; total wall time 2315 s (~38.6 min).
+
+### Final test accuracy (%, mean ± std over 3 seeds)
+
+| Dirichlet α | FedAvg | FedSPA-style baseline | MT-FedSPA (ours) |
+|---:|---:|---:|---:|
+| 1.0 (weak Non-IID) | **25.15 ± 3.79** | 23.60 ± 3.09 | 23.55 ± 2.52 |
+| 0.5 (medium Non-IID) | **21.85 ± 2.25** | 16.68 ± 2.45 | 21.17 ± 0.51 |
+| 0.1 (strong Non-IID) | **15.90 ± 2.47** | 15.39 ± 3.32 | 15.48 ± 1.72 |
+
+Per-seed final accuracy (seed 42 / 43 / 44):
+
+- α=1.0: FedAvg 21.19 / 28.75 / 25.50; FedSPA-style 22.52 / 21.20 / 27.09; MT-FedSPA 20.66 / 24.69 / 25.31;
+- α=0.5: FedAvg 20.61 / 20.49 / 24.45; FedSPA-style 13.97 / 18.72 / 17.36; MT-FedSPA 20.60 / 21.59 / 21.33;
+- α=0.1: FedAvg 13.31 / 16.15 / 18.24; FedSPA-style 16.80 / 11.60 / 17.77; MT-FedSPA 13.80 / 15.42 / 17.23.
+
+![Accuracy by alpha](results/grid_cifar10_resnet18/accuracy_by_alpha.png)
+
+### Grid observations
+
+1. All methods degrade as Non-IID becomes stronger (α=1.0 → 0.5 → 0.1), consistent with the expected Non-IID difficulty;
+2. **FedAvg remains the strongest mean baseline overall** in this short-run validation regime; MT-FedSPA is essentially tied at α=0.5 (21.17 vs 21.85, and with much lower variance 0.51 vs 2.25), but does not beat FedAvg at α=1.0 or α=0.1;
+3. The module-wise FedSPA-style baseline is substantially worse at α=0.5/1.0, but comparable at α=0.1; this ablation suggests that simply replacing whole-model SVD with module SVD and one-sided projection is not sufficient—sample-prior trust region/Tucker/noise handling matter, though they still do not produce a win over FedAvg in these short runs;
+4. The spectral noise score \(\hat\eta_k\) was strictly increasing with the true noise multiplier ordering in **27/27 runs**, confirming that the noise-measurement mechanism works;
+5. The actual RDP \(\varepsilon\) values of this grid are about 2.6e4–2.6e7 because of the small noise multipliers used for functional learning; these results are mechanism/baseline validation, not a privacy–utility benchmark.
+
+Raw data: `results/grid_cifar10_resnet18/` (`summary_grid.csv`, `aggregate_grid.csv`, per-run JSONs and logs, `accuracy_by_alpha.png`).
+
 ### Validation diagnostics notes
 
 - In update mode, client noise scores correctly tracked the noise multipliers;
@@ -165,7 +202,7 @@ This is a **functional and learning validation**, not a privacy–utility benchm
 ## Next Steps
 
 1. Run larger-batch/multi-GPU privacy–utility experiments with realistic \(\sigma\) budgets;
-2. Compare MT-FedSPA against FedSPA, DP-FedAvg, PFA, FedCEO and FedDPA baselines under identical privacy accounting;
+2. Extend the current 3-method grid to PFA, FedCEO and FedDPA baselines with realistic large-batch privacy accounting;
 3. Add Transformer/ViT validation using the same matrix-module adapter;
 4. Tune structural/noise exponents and trust-region \(\lambda\), plus optional PFA low-noise anchoring and local spectral regularization;
 5. Revisit per-module residual definition to avoid penalizing high-rank genuine updates.

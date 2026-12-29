@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 from mt_fedspa.models import MatrixModuleAdapter
 from mt_fedspa.aggregation import (
-    MTFedSPAConfig, aggregate_fedavg, aggregate_mt_fedspa,
+    MTFedSPAConfig, aggregate_fedavg, aggregate_fedspa_baseline, aggregate_mt_fedspa,
     choose_svd_rank, make_client_payload, spectral_features_from_s,
 )
 
@@ -57,6 +57,10 @@ class TestAggregation(unittest.TestCase):
         ad2 = MatrixModuleAdapter(m2, exclude_names=("fc",))
         d2 = aggregate_fedavg(m2, ad2, payloads, cfg, torch.device("cpu"))
         self.assertAlmostEqual(sum(d2["client_effective_weights"]), 1.0, places=6)
+        m3 = TinyModel()
+        ad3 = MatrixModuleAdapter(m3, exclude_names=("fc",))
+        d3 = aggregate_fedspa_baseline(m3, ad3, payloads, cfg, torch.device("cpu"))
+        self.assertAlmostEqual(sum(d3["w_g"]), 1.0, places=6)
 
 
 if __name__ == "__main__":

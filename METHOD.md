@@ -115,3 +115,20 @@ and are aggregated as \(\sum_k\alpha_k\theta_k^{\text{nonmatrix}}\).
 - `mt_fedspa/runner.py` implements sequential federated Opacus DP-SGD training and evaluation.
 - `scripts/run_local_validation.py` reproduces the local ResNet-18 MNIST/CIFAR-10 validation.
 - On the 4 GB RTX 3050 Ti, full ResNet-18 can only use batch 32; realistic DP noise multipliers around 0.3–2.0 are noise-dominated and near chance. The local validation therefore uses small heterogeneous multipliers `[0.001,0.003,0.01,0.03]` to validate learning and spectral noise identification; this is not a privacy–utility benchmark. See README for the exact caveat and RDP \(\varepsilon\) values.
+
+## 7. Baselines and Multi-alpha Validation
+
+`mt_fedspa/aggregation.py` also implements two baselines using the same client spectral payloads:
+
+- `fedavg`: sample-weighted average of reconstructed local update modules;
+- `fedspa`: module-wise FedSPA-style baseline using sample-weighted cluster means, one-sided left consensus projection \(U U^\top\bar W\), and inverse residual + GMM noise-dispersion cluster weights without the sample-prior trust region.
+
+A 3-method × 3-seed × 3-alpha ResNet-18 CIFAR-10 grid (\(\alpha\in\{1.0,0.5,0.1\}\), noise multipliers `[0.001,0.003,0.01,0.03]`, T=3, local_steps=16, batch=32) was completed locally. All 27 runs succeeded. Mean final accuracy (mean ± std over 3 seeds):
+
+| α | FedAvg | FedSPA-style | MT-FedSPA |
+|---:|---:|---:|---:|
+| 1.0 | 25.15 ± 3.79 | 23.60 ± 3.09 | 23.55 ± 2.52 |
+| 0.5 | 21.85 ± 2.25 | 16.68 ± 2.45 | 21.17 ± 0.51 |
+| 0.1 | 15.90 ± 2.47 | 15.39 ± 3.32 | 15.48 ± 1.72 |
+
+In this short-run validation regime, FedAvg remains the strongest mean baseline overall; MT-FedSPA is close and lower-variance at α=0.5, but does not surpass FedAvg. The spectral noise score correctly recovered the true noise ordering in 27/27 runs. These results are mechanism/baseline validation under non-realistic small noise multipliers (RDP \(\varepsilon\sim 2.6e4\text{--}2.6e7\)) and are not a privacy–utility claim.
