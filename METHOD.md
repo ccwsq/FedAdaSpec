@@ -141,3 +141,16 @@ Two optional mechanisms were added:
 - `--residual-reinject ρ`: after Tucker projection, aggregate \((1-\rho)\widehat W_{g,l}+\rho\bar W_{g,l}\).
 
 Local CIFAR-10 / ResNet-18 α=0.5 results (3 seeds): residual baseline 21.17±0.51; cosine only 20.18±0.50; cosine + ρ=0.1 21.25±0.22; FedAvg reference 21.85±2.25. Cosine alignment alone did not fix the structural asymmetry; residual re-injection helped variance but not enough to beat FedAvg. Further work should test drift-corrected structure factors (SCAFFOLD/FedDyn-style control variates) and residual error feedback (PowerSGD/FetchSGD-style memory).
+
+## 9. Local From-Scratch Target-50% Improvements
+
+To make full ResNet-18 from-scratch training practical on a 4 GB local GPU and reach 50% CIFAR-10 accuracy without pretraining:
+
+- ResNet BasicBlock forward was rewritten out-of-place (and ReLU made non-inplace), so Opacus `grad_sample_mode="hooks"` works with GroupNorm;
+- CIFAR RandomCrop/RandomHorizontalFlip augmentation;
+- Nesterov momentum and FedAvgM-style server momentum 0.5;
+- slower LR decay 0.995 and checkpoint/resume support;
+- residual re-injection ρ=0.1 with cosine structural alignment;
+- periodic CUDA cache cleanup.
+
+Accuracy progression: T40/S32 44.64% → server momentum T45 48.09% → resumed T60 49.80% → resumed T70 **50.07%**. This is a single-seed from-scratch learning validation with tiny heterogeneous noise multipliers (actual RDP ε very large), not a privacy–utility result.

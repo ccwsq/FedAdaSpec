@@ -193,6 +193,36 @@ Per-seed final accuracy (seed 42 / 43 / 44):
 
 Raw data: `results/grid_cifar10_resnet18/` (`summary_grid.csv`, `aggregate_grid.csv`, per-run JSONs and logs, `accuracy_by_alpha.png`).
 
+## From-Scratch CIFAR-10 Target-50% Local Run (No Pretraining)
+
+Under the local RTX 3050 Ti 4 GB constraint, several training/efficiency improvements were added:
+
+1. **Out-of-place ResNet BasicBlocks + non-inplace ReLU**, enabling Opacus `grad_sample_mode="hooks"` with GroupNorm (much faster than expanded-weights mode);
+2. CIFAR-10 augmentation (RandomCrop + RandomHorizontalFlip);
+3. Nesterov momentum and FedAvgM-style **server momentum** (`--server-momentum 0.5`);
+4. Slower LR decay (`0.995`) and checkpoint/resume support (`--checkpoint-every`, `--resume-from`);
+5. Step-1 cosine structure factor + residual re-injection (`0.1`);
+6. Periodic CUDA cache cleanup for the 4 GB GPU.
+
+All runs are from scratch (no pretrained weights), ResNet-18 + GroupNorm, K=4, α=0.5, update-mode SVD, heterogeneous noise multipliers `[0.001, 0.003, 0.01, 0.03]`.
+
+| Stage | Rounds | Local steps | Server momentum | Final acc |
+|---|---:|---:|---:|---:|
+| Standard stem, aug, cosine/reinject, hooks | 40 | 32 | 0.0 | 44.64% |
+| + Nesterov, server momentum 0.5, lr decay 0.995 | 45 | 32 | 0.5 | 48.09% |
+| Resume from round-45 checkpoint | 60 | 32 | 0.5 | 49.80% |
+| Resume from round-60 checkpoint | 70 | 32 | 0.5 | **50.07%** |
+
+Selected test accuracy curve for the final resumed run:
+
+- R5 30.37%, R10 34.74%, R15 38.38%, R20 41.77%, R25 45.07%, R30 44.36%, R35 45.45%, R40 47.84%, R45 48.09%, R50 48.45%, R55 47.89%, R60 49.80%, R65 49.81%, R70 **50.07%**.
+
+At round 70, the spectral noise scores remained correctly ordered: `[0.1551, 0.2036, 0.4157, 0.5499]` for noise multipliers `[0.001, 0.003, 0.01, 0.03]`.
+
+**Important caveat:** the local 4 GB GPU requires batch=32 for full ResNet-18; with realistic DP noise multipliers the full model is noise-dominated. These target-50% runs therefore use tiny noise multipliers `[0.001,0.003,0.01,0.03]` (RDP ε ~1e6–1e9) and are a **from-scratch learning/architecture validation**, not a privacy–utility benchmark. The result is also single-seed and only slightly above 50%; formal privacy–utility claims still require larger batches/GPUs and multi-seed evaluation.
+
+Raw data: `results/target50/` (`summary.csv`, per-run JSONs and logs; `.pt` checkpoints are local-only and gitignored).
+
 ### Validation diagnostics notes
 
 - In update mode, client noise scores correctly tracked the noise multipliers;

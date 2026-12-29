@@ -1,0 +1,8 @@
+stage,rounds,local_steps,lr,server_momentum,final_test_acc,notes
+validation_T6_S16_std_stem_noaug,6,16,0.1,0.0,0.2767,single-seed earlier local validation
+cifarstem_aug_T6_S16,6,16,0.1,0.0,0.2278,CIFAR stem + augmentation (short run)
+step1_aug_T10_S32,10,32,0.1,0.0,0.3194,augmentation + cosine/reinject0.1; peak 32.82 at R8
+hooks_T40_S32_aug,40,32,0.1,0.0,0.4464,"hooks mode, standard stem, aug, cosine/reinject0.1"
+hooks_mom0p5_T45_S32_aug,45,32,0.1,0.5,0.4809,nesterov + server momentum 0.5 + lr_decay 0.995 + checkpoint
+hooks_mom0p5_T60_S32_aug,60,32,0.1,0.5,0.498,resumed from T45 checkpoint
+hooks_mom0p5_T70_S32_aug,70,32,0.1,0.5,0.5007,resumed from T60 checkpoint; TARGET >=50% achieved

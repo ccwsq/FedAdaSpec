@@ -37,8 +37,10 @@ def parse_noise_multipliers(text, num_clients):
     return [vals[i % len(vals)] for i in range(num_clients)]
 
 
-def train_client_dp(client_model, train_dataset, indices, noise_multiplier, args, device):
+def train_client_dp(client_model, train_dataset, indices, noise_multiplier, args, device, lr=None):
     """Train one client with Opacus DP-SGD (Poisson sampling + flat clipping)."""
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
     base_loader = DataLoader(
         IndexedDataset(train_dataset, indices),
         batch_size=int(args.batch_size),
@@ -48,15 +50,17 @@ def train_client_dp(client_model, train_dataset, indices, noise_multiplier, args
     )
     optimizer = torch.optim.SGD(
         [p for p in client_model.parameters() if p.requires_grad],
-        lr=float(args.lr),
+        lr=float(lr if lr is not None else args.lr),
         momentum=float(args.momentum),
         weight_decay=float(args.weight_decay),
+        nesterov=bool(getattr(args, "nesterov", False)),
     )
+    criterion = nn.CrossEntropyLoss(label_smoothing=float(getattr(args, "label_smoothing", 0.0)))
     engine = PrivacyEngine(accountant="rdp")
     wrapped, dp_opt, dp_loader = engine.make_private(
         module=client_model,
         optimizer=optimizer,
-        criterion=nn.CrossEntropyLoss(),
+        criterion=criterion,
         data_loader=base_loader,
         noise_multiplier=float(noise_multiplier),
         max_grad_norm=float(args.max_grad_norm),
@@ -78,11 +82,14 @@ def train_client_dp(client_model, train_dataset, indices, noise_multiplier, args
             yb = yb.to(device, non_blocking=True)
             dp_opt.zero_grad()
             logits = wrapped(xb)
-            loss = nn.CrossEntropyLoss()(logits, yb)
+            loss = criterion(logits, yb)
             loss.backward()
             dp_opt.step()
             losses.append(float(loss.detach().item()))
             steps += 1
+            if device.type == "cuda":
+                # Release cached per-sample-grad buffers after every step on 4GB GPUs.
+                torch.cuda.empty_cache()
             if steps >= int(args.local_steps):
                 break
         passes += 1
@@ -140,12 +147,12 @@ def run_experiment(args):
     out_dir = args.output_dir or os.path.join(root, "results", "local_validation")
     os.makedirs(out_dir, exist_ok=True)
 
-    train_ds, test_ds, labels = build_datasets(args.dataset, data_root)
+    train_ds, test_ds, labels = build_datasets(args.dataset, data_root, augment=bool(args.augment))
     parts = dirichlet_partition(labels, int(args.clients), float(args.alpha), int(args.seed))
     client_sizes = [int(len(p)) for p in parts]
     noise_multipliers = parse_noise_multipliers(args.noise_multipliers, int(args.clients))
 
-    global_model = build_model(args.model, num_classes=10, norm=args.norm, pretrained=False).to(device)
+    global_model = build_model(args.model, num_classes=10, norm=args.norm, pretrained=False, cifar_stem=bool(args.cifar_stem)).to(device)
     exclude_names = default_exclude_modules(args.model)
     global_adapter = MatrixModuleAdapter(global_model, exclude_names=exclude_names)
     print("dataset", args.dataset, "model", args.model, "clients", client_sizes, flush=True)
@@ -171,19 +178,29 @@ def run_experiment(args):
         seed=int(args.seed),
     )
 
+    tag = args.tag or f"{args.model}_{args.dataset}_{args.method}_s{args.seed}"
+    history = []
+    start_round = 0
+    if args.resume_from:
+        ckpt = torch.load(args.resume_from, map_location="cpu")
+        global_model.load_state_dict(ckpt["model_state"])
+        history = ckpt.get("history", [])
+        start_round = int(ckpt.get("round", 0))
+        print("resumed from", args.resume_from, "at round", start_round, flush=True)
     t_start = time.time()
     initial_acc = evaluate_model(global_model, test_ds, args.eval_batch_size, device) if args.eval_initial else None
     print("initial_test_acc", initial_acc, flush=True)
-    history = []
-    for rnd in range(1, int(args.rounds) + 1):
+    server_velocity = None
+    for rnd in range(start_round + 1, int(args.rounds) + 1):
         t_round = time.time()
         payloads = []
         local_losses = []
         for k in range(int(args.clients)):
             client_model = copy.deepcopy(global_model)
             client_model.train()
+            lr_now = float(args.lr) * (float(args.lr_decay) ** (rnd - 1))
             client_model, steps_done, local_loss = train_client_dp(
-                client_model, train_ds, parts[k], noise_multipliers[k], args, device)
+                client_model, train_ds, parts[k], noise_multipliers[k], args, device, lr=lr_now)
             # Release Opacus forward/backward buffers before running SVD on a 4GB local GPU.
             gc.collect()
             if device.type == "cuda":
@@ -201,6 +218,7 @@ def run_experiment(args):
             if device.type == "cuda":
                 torch.cuda.empty_cache()
         t_train = time.time()
+        prev_params = [p.detach().clone() for p in global_model.parameters()]
         update_mode = (args.svd_target == "update")
         if args.method == "mt_fedspa":
             diag = aggregate_mt_fedspa(global_model, global_adapter, payloads, cfg, device, update_mode=update_mode)
@@ -210,6 +228,16 @@ def run_experiment(args):
             diag = aggregate_fedavg(global_model, global_adapter, payloads, cfg, device, update_mode=update_mode)
         else:
             raise ValueError("Unsupported method: " + str(args.method))
+        server_beta = float(getattr(args, "server_momentum", 0.0))
+        if server_beta > 0.0:
+            cur_params = list(global_model.parameters())
+            if server_velocity is None:
+                server_velocity = [torch.zeros_like(p) for p in cur_params]
+            with torch.no_grad():
+                for i, p in enumerate(cur_params):
+                    delta = p.detach() - prev_params[i]
+                    server_velocity[i].mul_(server_beta).add_(delta)
+                    p.copy_(prev_params[i] + server_velocity[i])
         t_agg = time.time()
         acc = None
         if rnd == int(args.rounds) or (int(args.eval_every) > 0 and rnd % int(args.eval_every) == 0):
@@ -226,12 +254,17 @@ def run_experiment(args):
         history.append(rec)
         acc_str = "n/a" if acc is None else f"{acc:.4f}"
         print(f"[{args.method}] round {rnd}/{args.rounds} test_acc={acc_str} train={rec['train_time_s']:.1f}s agg={rec['aggregate_time_s']:.1f}s", flush=True)
+        if int(getattr(args, "checkpoint_every", 0)) > 0 and (rnd % int(args.checkpoint_every) == 0 or rnd == int(args.rounds)):
+            ckpt_dir = args.checkpoint_dir or out_dir
+            os.makedirs(ckpt_dir, exist_ok=True)
+            ckpt_path = os.path.join(ckpt_dir, f"{tag}_round{rnd}.pt")
+            torch.save({"round": rnd, "model_state": {k: v.detach().cpu() for k, v in global_model.state_dict().items()}, "history": history, "config": vars(args)}, ckpt_path)
+            print("saved_checkpoint", ckpt_path, flush=True)
 
     actual_eps = compute_actual_eps(client_sizes, noise_multipliers, args.batch_size, args.rounds, args.local_steps, args.delta)
     final_acc = history[-1]["test_acc"]
     if final_acc is None:
         final_acc = evaluate_model(global_model, test_ds, args.eval_batch_size, device)
-    tag = args.tag or f"{args.model}_{args.dataset}_{args.method}_s{args.seed}"
     result = {
         "config": vars(args),
         "aggregation_config": cfg.to_dict(),
@@ -267,10 +300,16 @@ def parse_args(argv=None):
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--eval-batch-size", type=int, default=256)
     p.add_argument("--lr", type=float, default=0.05)
+    p.add_argument("--lr-decay", type=float, default=1.0)
+    p.add_argument("--label-smoothing", type=float, default=0.0)
+    p.add_argument("--augment", action="store_true")
+    p.add_argument("--cifar-stem", action="store_true")
     p.add_argument("--momentum", type=float, default=0.9)
+    p.add_argument("--nesterov", action="store_true")
+    p.add_argument("--server-momentum", type=float, default=0.0)
     p.add_argument("--weight-decay", type=float, default=1e-4)
     p.add_argument("--max-grad-norm", type=float, default=1.0)
-    p.add_argument("--grad-sample-mode", default="ew", choices=["hooks", "ew", "functorch"])
+    p.add_argument("--grad-sample-mode", default="hooks", choices=["hooks", "ew", "functorch"])
     p.add_argument("--delta", type=float, default=1e-5)
     p.add_argument("--clusters", type=int, default=2)
     p.add_argument("--beta", type=float, default=0.5)
@@ -293,6 +332,9 @@ def parse_args(argv=None):
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
     p.add_argument("--output-dir", default=None)
+    p.add_argument("--checkpoint-dir", default=None)
+    p.add_argument("--checkpoint-every", type=int, default=0)
+    p.add_argument("--resume-from", default=None)
     p.add_argument("--tag", default=None)
     return p.parse_args(argv)
 

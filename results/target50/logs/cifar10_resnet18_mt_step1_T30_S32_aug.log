@@ -1,0 +1,22 @@
+dataset cifar10 model resnet18 clients [21746, 17686, 3888, 6680]
+noise_multipliers [0.001, 0.003, 0.01, 0.03]
+spectral_modules 20 nonmatrix_params 42
+initial_test_acc None
+[mt_fedspa] round 1/30 test_acc=n/a train=189.1s agg=1.6s
+[mt_fedspa] round 2/30 test_acc=n/a train=67.3s agg=7.9s
+[mt_fedspa] round 3/30 test_acc=n/a train=60.7s agg=1.5s
+[mt_fedspa] round 4/30 test_acc=n/a train=54.4s agg=1.5s
+[mt_fedspa] round 5/30 test_acc=0.2801 train=84.2s agg=1.6s
+[mt_fedspa] round 6/30 test_acc=n/a train=33.1s agg=1.6s
+[mt_fedspa] round 7/30 test_acc=n/a train=70.9s agg=3.0s
+[mt_fedspa] round 8/30 test_acc=n/a train=32.0s agg=1.5s
+[mt_fedspa] round 9/30 test_acc=n/a train=35.6s agg=1.6s
+[mt_fedspa] round 10/30 test_acc=0.3443 train=80.5s agg=1.8s
+[mt_fedspa] round 11/30 test_acc=n/a train=46.4s agg=1.5s
+[mt_fedspa] round 12/30 test_acc=n/a train=68.8s agg=1.5s
+[mt_fedspa] round 13/30 test_acc=n/a train=44.7s agg=1.5s
+[mt_fedspa] round 14/30 test_acc=n/a train=59.3s agg=6.0s
+[mt_fedspa] round 15/30 test_acc=0.3423 train=39.4s agg=1.5s
+[mt_fedspa] round 16/30 test_acc=n/a train=54.4s agg=1.5s
+[mt_fedspa] round 17/30 test_acc=n/a train=76.2s agg=4.1s
+[mt_fedspa] round 18/30 test_acc=n/a train=41.3s agg=1.8s

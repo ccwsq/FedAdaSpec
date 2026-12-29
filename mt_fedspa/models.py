@@ -7,8 +7,27 @@ For Transformer models, all Linear projections (Q/K/V/O, fc1/fc2) are discovered
 as matrix modules; LayerNorm/bias/embeddings/classifier head are handled outside
 the spectral subspace pipeline.
 """
+import types
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
+from torchvision.models.resnet import BasicBlock
+
+
+
+def _dp_basicblock_forward(self, x):
+    """Out-of-place ResNet BasicBlock forward compatible with Opacus hooks."""
+    identity = x
+    if self.downsample is not None:
+        identity = self.downsample(x)
+    out = self.conv1(x)
+    out = self.bn1(out)
+    out = F.relu(out, inplace=False)
+    out = self.conv2(out)
+    out = self.bn2(out)
+    out = out + identity
+    out = F.relu(out, inplace=False)
+    return out
 
 
 def _replace_bn_with_groupnorm(module):
@@ -22,15 +41,25 @@ def _replace_bn_with_groupnorm(module):
             _replace_bn_with_groupnorm(child)
 
 
-def build_model(name="resnet18", num_classes=10, norm="group", pretrained=False):
+def build_model(name="resnet18", num_classes=10, norm="group", pretrained=False, cifar_stem=False):
     name = str(name).lower()
     if name == "resnet18":
         from torchvision.models import resnet18
         m = resnet18(weights=None, num_classes=num_classes)
+        if cifar_stem:
+            # CIFAR ResNet stem: 3x3 stride-1 first conv and no max-pool.
+            m.conv1 = nn.Conv2d(3, 64, kernel_size=3, stride=1, padding=1, bias=False)
+            m.maxpool = nn.Identity()
         if norm == "group":
             _replace_bn_with_groupnorm(m)
         elif norm != "batch":
             raise ValueError("Unsupported norm: " + str(norm))
+        # Make ResNet blocks out-of-place so Opacus per-sample hooks work with GroupNorm.
+        for mod in m.modules():
+            if isinstance(mod, BasicBlock):
+                mod.forward = types.MethodType(_dp_basicblock_forward, mod)
+            if isinstance(mod, nn.ReLU):
+                mod.inplace = False
         return m
     if name in ("vit_b_16", "vit-b-16"):
         from torchvision.models import vit_b_16, ViT_B_16_Weights

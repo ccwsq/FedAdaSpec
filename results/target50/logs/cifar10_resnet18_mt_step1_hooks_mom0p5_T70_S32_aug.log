@@ -1,0 +1,18 @@
+dataset cifar10 model resnet18 clients [21746, 17686, 3888, 6680]
+noise_multipliers [0.001, 0.003, 0.01, 0.03]
+spectral_modules 20 nonmatrix_params 42
+resumed from D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T60_S32_aug_round60.pt at round 60
+initial_test_acc None
+[mt_fedspa] round 61/70 test_acc=n/a train=40.6s agg=1.7s
+[mt_fedspa] round 62/70 test_acc=n/a train=41.9s agg=1.7s
+[mt_fedspa] round 63/70 test_acc=n/a train=46.2s agg=3.0s
+[mt_fedspa] round 64/70 test_acc=n/a train=47.8s agg=1.5s
+[mt_fedspa] round 65/70 test_acc=0.4981 train=31.5s agg=1.5s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T70_S32_aug_round65.pt
+[mt_fedspa] round 66/70 test_acc=n/a train=32.5s agg=1.4s
+[mt_fedspa] round 67/70 test_acc=n/a train=36.9s agg=3.5s
+[mt_fedspa] round 68/70 test_acc=n/a train=38.3s agg=1.3s
+[mt_fedspa] round 69/70 test_acc=n/a train=29.5s agg=1.3s
+[mt_fedspa] round 70/70 test_acc=0.5007 train=37.3s agg=4.4s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T70_S32_aug_round70.pt
+FINAL resnet18 cifar10 mt_fedspa acc 0.5007 eps [1231839407.4117, 136733390.246, 12201740.6997, 1237365.5512] saved D:\xuexiaoapi\FedAdaSpec\results\target50\cifar10_resnet18_mt_step1_hooks_mom0p5_T70_S32_aug.json

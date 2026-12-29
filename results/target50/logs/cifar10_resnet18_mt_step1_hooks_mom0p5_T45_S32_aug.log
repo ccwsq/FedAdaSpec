@@ -1,0 +1,59 @@
+dataset cifar10 model resnet18 clients [21746, 17686, 3888, 6680]
+noise_multipliers [0.001, 0.003, 0.01, 0.03]
+spectral_modules 20 nonmatrix_params 42
+initial_test_acc None
+[mt_fedspa] round 1/45 test_acc=n/a train=39.3s agg=1.9s
+[mt_fedspa] round 2/45 test_acc=n/a train=41.5s agg=1.6s
+[mt_fedspa] round 3/45 test_acc=n/a train=51.2s agg=1.8s
+[mt_fedspa] round 4/45 test_acc=n/a train=41.0s agg=1.7s
+[mt_fedspa] round 5/45 test_acc=0.3037 train=51.0s agg=1.6s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round5.pt
+[mt_fedspa] round 6/45 test_acc=n/a train=100.4s agg=2.2s
+[mt_fedspa] round 7/45 test_acc=n/a train=61.5s agg=1.5s
+[mt_fedspa] round 8/45 test_acc=n/a train=46.0s agg=1.6s
+[mt_fedspa] round 9/45 test_acc=n/a train=57.6s agg=4.3s
+[mt_fedspa] round 10/45 test_acc=0.3474 train=36.2s agg=1.6s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round10.pt
+[mt_fedspa] round 11/45 test_acc=n/a train=39.5s agg=1.5s
+[mt_fedspa] round 12/45 test_acc=n/a train=48.5s agg=2.0s
+[mt_fedspa] round 13/45 test_acc=n/a train=44.3s agg=1.5s
+[mt_fedspa] round 14/45 test_acc=n/a train=33.3s agg=1.4s
+[mt_fedspa] round 15/45 test_acc=0.3838 train=47.5s agg=1.9s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round15.pt
+[mt_fedspa] round 16/45 test_acc=n/a train=41.4s agg=1.5s
+[mt_fedspa] round 17/45 test_acc=n/a train=29.7s agg=1.5s
+[mt_fedspa] round 18/45 test_acc=n/a train=28.9s agg=1.4s
+[mt_fedspa] round 19/45 test_acc=n/a train=52.9s agg=1.5s
+[mt_fedspa] round 20/45 test_acc=0.4177 train=31.9s agg=1.5s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round20.pt
+[mt_fedspa] round 21/45 test_acc=n/a train=40.2s agg=1.5s
+[mt_fedspa] round 22/45 test_acc=n/a train=50.8s agg=1.5s
+[mt_fedspa] round 23/45 test_acc=n/a train=35.0s agg=1.8s
+[mt_fedspa] round 24/45 test_acc=n/a train=42.5s agg=1.5s
+[mt_fedspa] round 25/45 test_acc=0.4507 train=80.9s agg=1.9s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round25.pt
+[mt_fedspa] round 26/45 test_acc=n/a train=42.4s agg=1.6s
+[mt_fedspa] round 27/45 test_acc=n/a train=40.5s agg=1.5s
+[mt_fedspa] round 28/45 test_acc=n/a train=43.6s agg=1.6s
+[mt_fedspa] round 29/45 test_acc=n/a train=30.8s agg=1.5s
+[mt_fedspa] round 30/45 test_acc=0.4436 train=44.0s agg=1.5s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round30.pt
+[mt_fedspa] round 31/45 test_acc=n/a train=42.5s agg=2.1s
+[mt_fedspa] round 32/45 test_acc=n/a train=61.8s agg=1.5s
+[mt_fedspa] round 33/45 test_acc=n/a train=34.0s agg=1.5s
+[mt_fedspa] round 34/45 test_acc=n/a train=30.7s agg=1.6s
+[mt_fedspa] round 35/45 test_acc=0.4545 train=46.2s agg=3.3s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round35.pt
+[mt_fedspa] round 36/45 test_acc=n/a train=31.5s agg=1.5s
+[mt_fedspa] round 37/45 test_acc=n/a train=36.5s agg=1.5s
+[mt_fedspa] round 38/45 test_acc=n/a train=42.1s agg=1.5s
+[mt_fedspa] round 39/45 test_acc=n/a train=49.4s agg=1.4s
+[mt_fedspa] round 40/45 test_acc=0.4784 train=31.1s agg=1.4s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round40.pt
+[mt_fedspa] round 41/45 test_acc=n/a train=40.4s agg=1.6s
+[mt_fedspa] round 42/45 test_acc=n/a train=29.2s agg=1.5s
+[mt_fedspa] round 43/45 test_acc=n/a train=50.4s agg=1.8s
+[mt_fedspa] round 44/45 test_acc=n/a train=41.9s agg=1.7s
+[mt_fedspa] round 45/45 test_acc=0.4809 train=43.8s agg=1.7s
+saved_checkpoint D:\xuexiaoapi\FedAdaSpec\results\target50\checkpoints\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug_round45.pt
+FINAL resnet18 cifar10 mt_fedspa acc 0.4809 eps [791896801.8283, 87900076.5075, 7844016.0849, 795489.2037] saved D:\xuexiaoapi\FedAdaSpec\results\target50\cifar10_resnet18_mt_step1_hooks_mom0p5_T45_S32_aug.json

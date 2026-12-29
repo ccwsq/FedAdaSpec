@@ -1,0 +1,11 @@
+dataset cifar10 model resnet18 clients [21746, 17686, 3888, 6680]
+noise_multipliers [0.001, 0.003, 0.01, 0.03]
+spectral_modules 20 nonmatrix_params 42
+initial_test_acc 0.0978
+[mt_fedspa] round 1/6 test_acc=0.1355 train=55.7s agg=1.6s
+[mt_fedspa] round 2/6 test_acc=0.1528 train=46.1s agg=1.9s
+[mt_fedspa] round 3/6 test_acc=0.1918 train=112.9s agg=2.2s
+[mt_fedspa] round 4/6 test_acc=0.1974 train=59.7s agg=5.3s
+[mt_fedspa] round 5/6 test_acc=0.2187 train=65.1s agg=1.5s
+[mt_fedspa] round 6/6 test_acc=0.2278 train=28.4s agg=1.5s
+FINAL resnet18 cifar10 mt_fedspa acc 0.2278 eps [52793224.4483, 5860109.4269, 523038.732, 53136.94] saved D:\xuexiaoapi\FedAdaSpec\results\target50\cifar10_resnet18_mt_cifarstem_aug_T6_S16.json

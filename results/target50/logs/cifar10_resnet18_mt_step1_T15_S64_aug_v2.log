@@ -1,0 +1,7 @@
+dataset cifar10 model resnet18 clients [21746, 17686, 3888, 6680]
+noise_multipliers [0.001, 0.003, 0.01, 0.03]
+spectral_modules 20 nonmatrix_params 42
+initial_test_acc None
+[mt_fedspa] round 1/15 test_acc=n/a train=90.0s agg=1.7s
+[mt_fedspa] round 2/15 test_acc=n/a train=101.0s agg=1.5s
+[mt_fedspa] round 3/15 test_acc=0.2736 train=313.0s agg=1.6s

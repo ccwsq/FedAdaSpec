@@ -15,7 +15,7 @@ class IndexedDataset(Dataset):
         return self.base[int(self.indices[i])]
 
 
-def build_datasets(name, data_root):
+def build_datasets(name, data_root, augment=False):
     name = str(name).lower()
     if name == "mnist":
         tf = transforms.Compose([
@@ -29,12 +29,16 @@ def build_datasets(name, data_root):
     elif name in ("cifar10", "cifar-10"):
         mean = (0.4914, 0.4822, 0.4465)
         std = (0.2023, 0.1994, 0.2010)
-        tf = transforms.Compose([
+        test_tf = transforms.Compose([
             transforms.ToTensor(),
             transforms.Normalize(mean, std),
         ])
-        train_ds = datasets.CIFAR10(root=data_root, train=True, download=False, transform=tf)
-        test_ds = datasets.CIFAR10(root=data_root, train=False, download=False, transform=tf)
+        aug_ops = []
+        if augment:
+            aug_ops = [transforms.RandomCrop(32, padding=4), transforms.RandomHorizontalFlip()]
+        train_tf = transforms.Compose(aug_ops + [transforms.ToTensor(), transforms.Normalize(mean, std)])
+        train_ds = datasets.CIFAR10(root=data_root, train=True, download=False, transform=train_tf)
+        test_ds = datasets.CIFAR10(root=data_root, train=False, download=False, transform=test_tf)
     else:
         raise ValueError("Unsupported dataset: " + name)
     targets = getattr(train_ds, "targets", None)
