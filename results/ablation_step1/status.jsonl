@@ -1,0 +1,6 @@
+{"tag": "cifar10_resnet18_cosine_a0p5_s42", "variant": "cosine", "seed": 42, "rc": 0, "final_test_acc": 0.2053, "elapsed_s": 183.7, "wall_s": 183.7}
+{"tag": "cifar10_resnet18_cosine_a0p5_s43", "variant": "cosine", "seed": 43, "rc": 0, "final_test_acc": 0.204, "elapsed_s": 102.9, "wall_s": 286.6}
+{"tag": "cifar10_resnet18_cosine_a0p5_s44", "variant": "cosine", "seed": 44, "rc": 0, "final_test_acc": 0.1961, "elapsed_s": 112.0, "wall_s": 398.6}
+{"tag": "cifar10_resnet18_cosine_reinject0p1_a0p5_s42", "variant": "cosine_reinject0p1", "seed": 42, "rc": 0, "final_test_acc": 0.2114, "elapsed_s": 121.1, "wall_s": 519.8}
+{"tag": "cifar10_resnet18_cosine_reinject0p1_a0p5_s43", "variant": "cosine_reinject0p1", "seed": 43, "rc": 0, "final_test_acc": 0.2111, "elapsed_s": 98.2, "wall_s": 618.0}
+{"tag": "cifar10_resnet18_cosine_reinject0p1_a0p5_s44", "variant": "cosine_reinject0p1", "seed": 44, "rc": 0, "final_test_acc": 0.2151, "elapsed_s": 96.6, "wall_s": 714.6}

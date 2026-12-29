@@ -20,6 +20,8 @@ class MTFedSPAConfig:
     tucker_energy: float = 0.90
     tucker_max_rank: int = 32
     layer_importance: str = "update_energy"
+    structure_mode: str = "residual"
+    residual_reinject: float = 0.0
     gmm_covariance: str = "diag"
     gmm_reg: float = 1e-2
     fedspa_tau: float = 1.0
@@ -269,7 +271,26 @@ def aggregate_mt_fedspa(global_model, adapter, payloads, cfg, device, update_mod
     eta_g = eta_bar_gl @ omega_list
     r_norm = r_g / (max(float(np.median(r_g)), 1e-12))
     eta_norm = eta_g / (max(float(np.median(eta_g)), 1e-12))
-    s_g = 1.0 / (1.0 + r_norm)
+    if cfg.structure_mode == "cosine":
+        # Structural consistency = alignment of projected cluster models with the projected consensus mean.
+        # This avoids penalizing high-rank genuine updates simply for losing energy to Tucker truncation.
+        cos_gl = np.zeros((g_count, l_modules), dtype=np.float64)
+        for l in range(l_modules):
+            cons = None
+            for g in range(g_count):
+                term = float(p_g[g]) * w_hat[g][l]
+                cons = term if cons is None else cons + term
+            cons_norm = float(torch.norm(cons).item())
+            for g in range(g_count):
+                wh = w_hat[g][l]
+                denom = float(torch.norm(wh).item()) * cons_norm + 1e-12
+                cos_val = float((wh * cons).sum().item()) / denom
+                cos_gl[g, l] = min(1.0, max(0.0, cos_val))
+        s_g = cos_gl @ omega_list
+    elif cfg.structure_mode == "residual":
+        s_g = 1.0 / (1.0 + r_norm)
+    else:
+        raise ValueError("Unknown structure_mode: " + str(cfg.structure_mode))
     n_g = 1.0 / (1.0 + eta_norm)
     tilde_w = p_g * (s_g ** float(cfg.beta)) * (n_g ** float(cfg.gamma))
     tilde_w = tilde_w / max(float(tilde_w.sum()), 1e-12)
@@ -277,10 +298,12 @@ def aggregate_mt_fedspa(global_model, adapter, payloads, cfg, device, update_mod
     w_g = w_g / max(float(w_g.sum()), 1e-12)
 
     # Aggregate spectral modules and copy to global model.
+    rho_reinject = min(max(float(cfg.residual_reinject), 0.0), 1.0)
     for l in range(l_modules):
         acc = None
         for g in range(g_count):
-            term = float(w_g[g]) * w_hat[g][l]
+            wh_eff = (1.0 - rho_reinject) * w_hat[g][l] + rho_reinject * w_bar[g][l]
+            term = float(w_g[g]) * wh_eff
             acc = term if acc is None else acc + term
         if update_mode:
             acc = base_modules[l] + acc
@@ -313,6 +336,8 @@ def aggregate_mt_fedspa(global_model, adapter, payloads, cfg, device, update_mod
         "R_g": r_g.tolist(),
         "r_norm": r_norm.tolist(),
         "eta_norm": eta_norm.tolist(),
+        "structure_mode": str(cfg.structure_mode),
+        "residual_reinject": float(cfg.residual_reinject),
         "s_g": s_g.tolist(),
         "n_g": n_g.tolist(),
         "tilde_w": tilde_w.tolist(),

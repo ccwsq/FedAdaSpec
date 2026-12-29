@@ -164,6 +164,8 @@ def run_experiment(args):
         tucker_energy=float(args.tucker_energy),
         tucker_max_rank=int(args.tucker_max_rank),
         layer_importance=str(args.layer_importance),
+        structure_mode=str(args.structure_mode),
+        residual_reinject=float(args.residual_reinject),
         gmm_covariance=str(args.gmm_covariance),
         gmm_reg=float(args.gmm_reg),
         seed=int(args.seed),
@@ -282,6 +284,8 @@ def parse_args(argv=None):
     p.add_argument("--tucker-energy", type=float, default=0.90)
     p.add_argument("--tucker-max-rank", type=int, default=32)
     p.add_argument("--layer-importance", default="update_energy", choices=["uniform", "update_energy"])
+    p.add_argument("--structure-mode", default="residual", choices=["residual", "cosine"])
+    p.add_argument("--residual-reinject", type=float, default=0.0)
     p.add_argument("--gmm-covariance", default="diag", choices=["diag", "full", "spherical", "tied"])
     p.add_argument("--gmm-reg", type=float, default=1e-2)
     p.add_argument("--eval-every", type=int, default=2)

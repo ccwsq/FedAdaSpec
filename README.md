@@ -199,6 +199,30 @@ Raw data: `results/grid_cifar10_resnet18/` (`summary_grid.csv`, `aggregate_grid.
 - with β=γ=0.5 and λ=0.5, the structural residual factor and the noise factor partially cancel, so final cluster weights remain close to sample shares;
 - we observed that low-noise clusters can have larger relative Tucker residual because their genuine updates are higher-rank; tuning β, γ, λ and rank thresholds is an important next step.
 
+## Step-1 Local Ablation: Cosine Structure Factor and Residual Re-injection
+
+To address the observed anti-correlation between the Tucker projection residual and true noise level, two local modifications were implemented:
+
+1. `--structure-mode cosine`: replace self-projection residual with cosine alignment between each projected cluster model and the projected consensus mean;
+2. `--residual-reinject ρ`: re-inject a fraction ρ of the pre-projection cluster update into the projected update.
+
+Local CIFAR-10 / ResNet-18 ablation at α=0.5, seeds 42/43/44 (same T=3, local_steps=16, batch=32, noise multipliers `[0.001,0.003,0.01,0.03]`):
+
+| Variant | seed 42 | seed 43 | seed 44 | Mean ± std |
+|---|---:|---:|---:|---:|
+| FedAvg (from main grid) | 20.61 | 20.49 | 24.45 | 21.85 ± 2.25 |
+| MT-FedSPA residual (existing) | 20.60 | 21.59 | 21.33 | 21.17 ± 0.51 |
+| Cosine structure only | 20.53 | 20.40 | 19.61 | 20.18 ± 0.50 |
+| Cosine + residual re-injection ρ=0.1 | 21.14 | 21.11 | 21.51 | **21.25 ± 0.22** |
+
+Observations:
+
+- cosine alignment alone did not fix the asymmetry: the low-noise cluster still had lower structural alignment in some seeds, reducing mean accuracy;
+- residual re-injection ρ=0.1 recovered most of the loss and gave the lowest variance, but the mean (21.25) remains below FedAvg (21.85);
+- therefore the structural-factor design is not solved yet; control-variate/drift correction or a redefined consensus-consistency measure remains necessary.
+
+Raw data: `results/ablation_step1/` (`summary.csv`, per-run JSON/logs).
+
 ## Next Steps
 
 1. Run larger-batch/multi-GPU privacy–utility experiments with realistic \(\sigma\) budgets;

@@ -132,3 +132,12 @@ A 3-method × 3-seed × 3-alpha ResNet-18 CIFAR-10 grid (\(\alpha\in\{1.0,0.5,0.
 | 0.1 | 15.90 ± 2.47 | 15.39 ± 3.32 | 15.48 ± 1.72 |
 
 In this short-run validation regime, FedAvg remains the strongest mean baseline overall; MT-FedSPA is close and lower-variance at α=0.5, but does not surpass FedAvg. The spectral noise score correctly recovered the true noise ordering in 27/27 runs. These results are mechanism/baseline validation under non-realistic small noise multipliers (RDP \(\varepsilon\sim 2.6e4\text{--}2.6e7\)) and are not a privacy–utility claim.
+
+## 8. Step-1 Structure-Factor Ablation
+
+Two optional mechanisms were added:
+
+- `--structure-mode cosine`: structural factor \(s_g\) is the layer-weighted cosine alignment between projected cluster model and projected consensus mean;
+- `--residual-reinject ρ`: after Tucker projection, aggregate \((1-\rho)\widehat W_{g,l}+\rho\bar W_{g,l}\).
+
+Local CIFAR-10 / ResNet-18 α=0.5 results (3 seeds): residual baseline 21.17±0.51; cosine only 20.18±0.50; cosine + ρ=0.1 21.25±0.22; FedAvg reference 21.85±2.25. Cosine alignment alone did not fix the structural asymmetry; residual re-injection helped variance but not enough to beat FedAvg. Further work should test drift-corrected structure factors (SCAFFOLD/FedDyn-style control variates) and residual error feedback (PowerSGD/FetchSGD-style memory).
